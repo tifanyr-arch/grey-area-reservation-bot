@@ -1,0 +1,59 @@
+Metodologi Pengembangan Grey Area Reservation Bot
+
+1. Pendekatan Pengembangan
+
+Proyek ini dikembangkan menggunakan pendekatan AI-powered workflow automation. Sistem menggabungkan Large Language Model (LLM) dengan workflow automation untuk memahami pesan pelanggan dan menjalankan proses reservasi venue secara otomatis.
+
+Model AI menggunakan Google Gemini API melalui n8n AI Agent.
+
+2. Arsitektur Sistem
+
+Komponen utama sistem:
+
+* Telegram Bot: Antarmuka komunikasi antara pelanggan dan sistem.
+* n8n: Mengelola alur otomatisasi dan integrasi antar layanan.
+* Google Gemini API: Memahami maksud pelanggan dan mengekstrak informasi reservasi.
+* Google Calendar: Memeriksa ketersediaan jadwal venue.
+* Google Sheets: Menyimpan data reservasi.
+
+3. Tahapan Pemrosesan
+
+1. Pelanggan mengirim pesan melalui Telegram.
+2. Telegram Trigger menerima pesan dan meneruskannya ke workflow n8n.
+3. AI Reservation Agent menganalisis maksud pesan pelanggan.
+4. Sistem mengidentifikasi informasi seperti nama pelanggan, area venue, tanggal, waktu mulai, waktu selesai, dan kebutuhan acara.
+5. Jika informasi belum lengkap, bot meminta pelanggan melengkapi informasi yang diperlukan.
+6. Jika informasi sudah lengkap, sistem memeriksa ketersediaan jadwal melalui Google Calendar.
+7. Jika jadwal tersedia, pelanggan dapat melanjutkan proses reservasi.
+8. Workflow menangani instruksi pembayaran dan proses konfirmasi sesuai alur yang telah dikonfigurasi.
+9. Data reservasi disimpan ke Google Sheets dan jadwal dikonfirmasi melalui Google Calendar setelah persyaratan konfirmasi terpenuhi.
+
+4. Pemrosesan Bahasa Alami
+
+AI menggunakan instruksi sistem (system prompt) untuk:
+
+* Mengklasifikasikan maksud pesan pelanggan.
+* Mengenali permintaan reservasi meskipun pelanggan menggunakan bahasa informal.
+* Mengekstrak informasi reservasi dari percakapan.
+* Mengidentifikasi informasi yang masih belum tersedia.
+* Menghasilkan respons dalam format terstruktur agar dapat diproses oleh workflow.
+
+5. Integrasi dan Otomatisasi
+
+n8n menghubungkan seluruh komponen melalui node dan alur kondisional. Google Calendar digunakan sebagai sumber informasi jadwal, sedangkan Google Sheets digunakan sebagai penyimpanan data reservasi.
+
+6. Batasan Prototipe
+
+* Akurasi pemahaman AI bergantung pada kualitas model dan instruksi sistem.
+* Informasi fasilitas dan kebijakan venue yang belum tersedia perlu dikonfirmasi oleh pengelola.
+* Pemeriksaan ketersediaan bergantung pada data Google Calendar.
+* Konfirmasi pembayaran tetap memerlukan proses verifikasi.
+* Sistem masih memerlukan pengujian lebih lanjut untuk berbagai variasi bahasa dan skenario pelanggan.
+
+7. Pengembangan Selanjutnya
+
+* Menguji model alternatif untuk meningkatkan stabilitas layanan.
+* Menambahkan evaluasi akurasi klasifikasi maksud dan ekstraksi informasi.
+* Mengembangkan pengelolaan riwayat percakapan.
+* Meningkatkan penanganan pembatalan dan perubahan jadwal.
+* Menambahkan dashboard pemantauan reservasi.
