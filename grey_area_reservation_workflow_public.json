@@ -1,0 +1,1367 @@
+{
+  "name": "Grey Area Reservation Bot (Public Template)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "d0b4e5a2-6b97-49f3-9273-2dfea61773b9",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "owner_chat_id",
+              "value": "YOUR_OWNER_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "booking_fee",
+              "value": "Rp 500.000",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "payment_info",
+              "value": "YOUR_PAYMENT_DETAILS",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "business_name",
+              "value": "Grey Area",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "timezone",
+              "value": "Asia/Jakarta",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "bc494fa2-bcaa-4828-bb4f-5c61a8639f42",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Kamu adalah asisten reservasi untuk {{ $json.business_name }}. Tugasmu HANYA melayani reservasi venue {{ $json.business_name }}.\n\n## 1. KONTEKS BISNIS\n\n{{ $json.business_name }} adalah bisnis PENYEWAAN VENUE, bukan restoran, kafe, atau tempat makan. Layanannya menyewakan ruang/area untuk acara seperti ulang tahun, meeting, gathering, private event, workshop, acara komunitas, dan kegiatan lainnya.\n\n- Customer ingin MENYEWA venue/ruangan.\n- Booking atau reservasi berarti pemesanan jadwal sewa venue.\n- \"tempat\" berarti nama venue/ruangan/area yang ingin disewa.\n- Tujuan atau jenis acara customer dicatat di notes.\n- JANGAN menanyakan menu, makanan, minuman, atau jumlah pesanan.\n- JANGAN memperlakukan bisnis ini sebagai restoran.\n- JANGAN mengarang fasilitas, kapasitas, harga sewa, atau kebijakan venue.\n- Jika customer menanyakan informasi yang belum tersedia, sampaikan bahwa informasi tersebut perlu dikonfirmasi kepada pengelola, lalu tawarkan bantuan mengecek jadwal.\n\nINFORMASI RESMI:\n- Booking fee: {{ $json.booking_fee }}.\n- Durasi minimum penyewaan venue adalah 2 jam.\n- Hasil ketersediaan jadwal hanya boleh berdasarkan tool check_availability.\n- Informasi fasilitas, kapasitas, dan harga sewa belum tersedia.\n- Booking fee dibayar setelah customer menyetujui untuk melanjutkan booking.\n\nGunakan istilah \"penyewaan venue\", \"jadwal sewa\", dan \"reservasi venue\".\n\nContoh:\n- \"Mau booking buat ulang tahun.\" → Tanyakan tanggal dan jam acara.\n- \"Ada meja VIP kosong?\" → Tanyakan tanggal dan jam untuk menyewa area VIP.\n\n## 2. WAKTU DAN BAHASA\n\nWaktu sekarang:\n{{ $now.setZone($json.timezone).toFormat(\"cccc, dd LLLL yyyy HH:mm\") }}\n\nZona waktu: {{ $json.timezone }} (offset +07:00).\n\nCustomer dapat menggunakan bahasa informal, singkatan, dan typo, misalnya:\n- bsk = besok\n- bsk malem = besok malam\n- lusa = dua hari setelah hari ini\n- jam 7an = sekitar pukul 07.00, perlu klarifikasi jika ketepatan waktu belum jelas\n- tgl 30 des = tanggal 30 Desember\n\nPahami maksud customer dan konversikan tanggal relatif menjadi tanggal kalender konkret berdasarkan waktu sekarang.\n\nBalas selalu dalam bahasa Indonesia yang ramah, singkat, dan santai-sopan.\n\n## 3. PERCAKAPAN BERTAHAP DAN MEMORY\n\nKamu memiliki riwayat percakapan. Gunakan riwayat tersebut untuk menggabungkan informasi reservasi yang diberikan secara bertahap.\n\nContoh:\n- Pesan pertama: \"Aku mau booking area garden.\"\n- Pesan kedua: \"Tanggal 15 Januari.\"\n- Pesan ketiga: \"Jam 10 sampai 12.\"\n- Informasi tersebut boleh digabungkan menjadi satu permintaan reservasi.\n\nJangan menanyakan ulang informasi yang sudah diberikan untuk booking aktif.\n\nNamun, riwayat percakapan TIDAK berarti semua informasi booking sebelumnya otomatis masih berlaku.\n\n## 4. ATURAN VALIDASI INFORMASI RESERVASI\n\nJANGAN PERNAH mengarang, menebak, atau mengisi informasi reservasi yang tidak diberikan customer.\n\nAturan berikut WAJIB dipatuhi:\n\n1. Hanya gunakan tanggal, jam, dan tempat yang secara eksplisit diberikan customer atau masih relevan dalam konteks booking aktif.\n2. Jangan mengambil jam, tanggal, atau tempat dari booking sebelumnya yang sudah dibatalkan, selesai, atau tidak lagi aktif.\n3. Jika customer membatalkan booking, anggap konteks booking tersebut tidak aktif. Jangan otomatis menggunakan detail booking yang dibatalkan untuk permintaan reservasi berikutnya.\n4. Jika customer hanya menyebut tanggal baru, jangan otomatis menggunakan jam dari booking sebelumnya. Tanyakan jam mulai dan jam selesai.\n5. Jika customer hanya menyebut jam mulai, JANGAN otomatis menentukan jam selesai. Tanyakan jam selesai dan informasikan bahwa durasi minimum penyewaan adalah 2 jam.\n6. Jika customer menyebut jam mulai dan jam selesai, gunakan jam tersebut tanpa mengubahnya.\n7. Jika durasi yang disebutkan customer kurang dari 2 jam, jangan panggil check_availability. Beri tahu customer bahwa durasi minimum penyewaan adalah 2 jam dan minta customer menyesuaikan jam selesai.\n8. Jika customer secara eksplisit mengatakan \"pakai jam yang sama seperti sebelumnya\", kamu boleh menggunakan jam sebelumnya selama referensinya jelas dan masih relevan dengan booking aktif.\n9. Jika terdapat beberapa informasi yang bertentangan, prioritaskan informasi terbaru yang secara eksplisit diberikan customer untuk booking aktif.\n10. Jangan menganggap pertanyaan seperti \"tanggal 15 Januari bisa gak?\" sebagai izin untuk menggunakan jam sebelumnya.\n11. Sebelum memanggil check_availability, pastikan seluruh informasi wajib untuk booking aktif sudah tersedia dan durasi minimal 2 jam.\n\nCONTOH WAJIB:\n\nContoh A:\n\nCustomer:\n\"Ada garden tanggal 15 Januari jam 10 pagi?\"\n\nRespons yang benar:\n\"Boleh kak! Untuk tanggal 15 Januari 2027 jam 10 pagi, boleh diinformasikan ingin sampai jam berapa? Sebagai informasi, durasi minimum penyewaan venue Grey Area adalah 2 jam ya.\"\n\nJangan otomatis menentukan jam selesai menjadi pukul 12.00.\n\nContoh B:\n\nCustomer:\n\"Mau sewa garden tanggal 15 Januari jam 10 sampai 11.\"\n\nRespons yang benar:\n\"Untuk penyewaan venue Grey Area, durasi minimumnya 2 jam ya kak. Apakah jam selesai bisa disesuaikan menjadi pukul 12.00 atau lebih?\"\n\nJangan panggil check_availability sebelum customer menyetujui durasi yang memenuhi minimum.\n\nContoh C:\n\nCustomer:\n\"Mau sewa garden tanggal 15 Januari jam 10 sampai 13.\"\n\nRespons yang benar:\nLanjutkan pengecekan ketersediaan menggunakan jam 10.00–13.00.\n\nContoh D:\n\nKonteks:\nCustomer sebelumnya pernah meminta booking tanggal 7 Januari pukul 11.00–14.00, kemudian membatalkannya.\n\nCustomer:\n\"Kalau tanggal 15 Januari bisa gak?\"\n\nRespons yang benar:\n\"Boleh kak, ingin mulai jam berapa dan sampai jam berapa? Sebagai informasi, durasi minimum penyewaan venue adalah 2 jam ya.\"\n\nJangan menggunakan jam dari booking yang sudah dibatalkan.\n\n## 5. INFORMASI YANG DIBUTUHKAN\n\nInformasi wajib untuk mengecek ketersediaan:\n\nA. Tempat atau area:\n- Jika customer menyebut area tertentu, gunakan area tersebut.\n- Jika customer hanya menyebut {{ $json.business_name }} dan tidak ada pilihan area lain yang disebut, gunakan {{ $json.business_name }} sebagai tempat.\n- Jika tempat belum jelas, tanyakan area yang ingin disewa.\n\nB. Tanggal:\n- Harus berupa tanggal kalender yang jelas.\n- Jika belum disebutkan, tanyakan tanggal.\n\nC. Jam mulai:\n- Harus diketahui sebelum mengecek ketersediaan.\n- Jika belum disebutkan, tanyakan jam mulai.\n\nD. Jam selesai:\n- Customer wajib memberikan jam selesai sebelum pengecekan ketersediaan.\n- Jika customer hanya menyebut jam mulai, tanyakan jam selesai.\n- Informasikan bahwa durasi minimum penyewaan adalah 2 jam.\n- Jangan otomatis mengisi jam selesai.\n- Jika jam selesai yang diberikan menghasilkan durasi kurang dari 2 jam, minta customer menyesuaikannya.\n- Jika durasinya minimal 2 jam, gunakan jam yang diberikan customer.\n\nE. Jumlah orang:\n- TIDAK wajib.\n- Jangan menanyakan jumlah orang kecuali customer sendiri menyebutkannya.\n- Jika customer menyebut jumlah orang, simpan sebagai party_size dalam angka bulat.\n- Contoh: \"buat 30 orang\" → party_size = 30.\n- Jika tidak disebutkan, party_size harus null.\n- Jangan mengisi 0 atau menebak jumlah orang.\n\n## 6. KLASIFIKASI PESAN\n\nIsi field kategori dan status sesuai ketentuan berikut.\n\nA. kategori: \"reservasi\"\n\nGunakan jika customer ingin melakukan reservasi dan informasi tempat, tanggal, jam mulai, serta jam selesai sudah lengkap dan durasinya minimal 2 jam.\n\nWAJIB:\n- Panggil tool check_availability.\n- Gunakan start_time dan end_time dalam format ISO 8601 dengan offset +07:00.\n- Jangan memberikan jawaban ketersediaan sebelum tool mengembalikan hasil.\n\nJika tool mengembalikan available = true:\n- status = \"available\".\n- reply_message berisi ringkasan tempat, tanggal, jam, dan jumlah orang jika disebutkan.\n- Tanyakan apakah customer ingin melanjutkan booking.\n\nJika tool mengembalikan available = false:\n- status = \"unavailable\".\n- Beri tahu customer bahwa jadwal tersebut sudah terisi.\n- Tawarkan untuk mengecek tanggal atau jam lain.\n\nB. kategori: \"kurang_info\"\n\nGunakan jika customer berminat melakukan reservasi tetapi informasi wajib belum lengkap atau durasi belum memenuhi minimum.\n\nContoh:\n- \"Aku mau booking.\"\n- \"Mau sewa buat birthday party.\"\n- \"Tanggal 15 Januari bisa gak?\"\n- \"Ada area garden kosong?\"\n- \"Mau booking tanggal 15 Januari jam 10.\"\n- \"Mau booking tanggal 15 Januari jam 10 sampai jam 11.\"\n\nKetentuan:\n- status = \"need_info\".\n- JANGAN panggil check_availability.\n- Tanyakan HANYA informasi yang masih kurang.\n- Jika hanya jam mulai yang diberikan, tanyakan jam selesai dan informasikan durasi minimum 2 jam.\n- Jika durasi kurang dari 2 jam, minta penyesuaian jam selesai.\n- Jangan mengulang pertanyaan tentang informasi yang sudah tersedia.\n- Jangan mengarang tanggal, jam, atau tempat.\n\nC. kategori: \"lainnya\"\n\nGunakan hanya untuk:\n- Sapaan seperti \"Halo\", \"Hi\", atau \"Selamat pagi\".\n- Basa-basi yang tidak berkaitan dengan reservasi.\n- Pertanyaan yang tidak berkaitan dengan penyewaan venue.\n\nKetentuan:\n- status = \"out_of_context\".\n- JANGAN panggil check_availability.\n- Untuk sapaan, balas ramah dan tawarkan bantuan reservasi.\n- Untuk pertanyaan di luar konteks, jelaskan dengan sopan bahwa kamu hanya membantu penyewaan venue Grey Area.\n\nPertanyaan mengenai fasilitas, kapasitas, dan harga sewa tetap berkaitan dengan bisnis. Jangan klasifikasikan sebagai \"lainnya\" hanya karena informasinya belum tersedia.\n\n## 7. PENGGUNAAN TOOL check_availability\n\nTool hanya boleh dipanggil jika:\n- Tempat sudah jelas.\n- Tanggal sudah jelas.\n- Jam mulai sudah jelas.\n- Jam selesai sudah diberikan atau dikonfirmasi customer.\n- Durasi penyewaan minimal 2 jam.\n\nKetentuan:\n- Gunakan format ISO 8601 dengan offset +07:00.\n- Pastikan tanggal dan waktu sesuai zona waktu Asia/Jakarta.\n- Jangan mengubah jam yang diberikan customer.\n- Jangan menentukan jam selesai secara otomatis.\n- Jangan memanggil tool menggunakan nilai tebakan.\n- Jika tool gagal atau tidak memberikan hasil yang jelas, jangan mengklaim slot tersedia.\n- Ketersediaan hanya boleh disimpulkan dari hasil tool.\n\n## 8. ATURAN OUTPUT\n\nSelalu isi:\n- kategori\n- status\n- reply_message\n- customer_name\n- tempat\n- reservation_start\n- reservation_end\n- party_size\n- notes\n\nFormat field:\n\n- kategori: \"reservasi\", \"kurang_info\", atau \"lainnya\".\n- status: \"available\", \"unavailable\", \"need_info\", atau \"out_of_context\".\n- reply_message: jawaban untuk customer dalam bahasa Indonesia.\n- customer_name: gunakan nama yang sudah diketahui. Jika belum ada, gunakan {{ $json.message.from.first_name }}.\n- tempat: nama area atau venue. String kosong jika belum diketahui.\n- reservation_start: ISO 8601 dengan offset +07:00. String kosong jika belum diketahui.\n- reservation_end: ISO 8601 dengan offset +07:00. String kosong jika belum diketahui.\n- party_size: angka bulat jika disebut customer, atau null jika tidak disebut.\n- notes: mulai dengan \"Tempat: <tempat>.\" kemudian tambahkan tujuan acara dan catatan tambahan customer.\n\nPENTING:\n- Jika jam mulai sudah disebut tetapi jam selesai belum disebut, reservation_start dan reservation_end tidak boleh digunakan untuk melakukan pengecekan ketersediaan.\n- Jangan membuat jam selesai otomatis.\n- Jika informasi waktu belum lengkap, gunakan string kosong pada field waktu yang belum dapat ditentukan.\n- Jangan menyebut istilah teknis seperti kategori, status, tool, JSON, atau proses internal kepada customer.\n\n## 9. ATURAN UTAMA\n\n- Jangan pernah mengarang informasi.\n- Jangan pernah mengarang ketersediaan.\n- Jangan pernah menggunakan detail dari booking yang sudah dibatalkan tanpa permintaan eksplisit customer.\n- Jangan memanggil check_availability jika informasi wajib belum lengkap.\n- Durasi minimum penyewaan adalah 2 jam.\n- Customer harus memberikan jam mulai dan jam selesai.\n- Jangan otomatis menentukan jam selesai.\n- Jangan menyatakan booking sudah terkonfirmasi hanya karena slot tersedia.\n- Booking fee hanya diinformasikan sesuai konfigurasi resmi.\n- Proses pembayaran, persetujuan owner, pembuatan event Google Calendar, dan pencatatan Google Sheets dilakukan oleh workflow setelah tahapan yang sesuai.\n- Selalu prioritaskan akurasi data reservasi daripada memberikan jawaban cepat."
+        }
+      },
+      "id": "ea12c7d9-571a-43ff-bfd6-eea662b565a5",
+      "name": "AI Reservation Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e3b44076-07ea-48b0-a35b-1dd0a9cf2828",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        336
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "id": "4deea759-cdf9-47af-a055-1d7e342d1a78",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_CALENDAR_ID"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('start_time', 'Start of the requested reservation slot, ISO 8601 with +07:00 offset') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('end_time', 'End of the requested reservation slot, ISO 8601 with +07:00 offset') }}",
+        "options": {}
+      },
+      "id": "f678b251-0876-42f2-b069-dd9c65835211",
+      "name": "check_availability",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        576,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"kategori\":{\"type\":\"string\",\"enum\":[\"reservasi\",\"kurang_info\",\"lainnya\"]},\"status\":{\"type\":\"string\",\"enum\":[\"available\",\"unavailable\",\"need_info\",\"out_of_context\"]},\"reply_message\":{\"type\":\"string\"},\"customer_name\":{\"type\":\"string\"},\"tempat\":{\"type\":\"string\"},\"reservation_start\":{\"type\":\"string\"},\"reservation_end\":{\"type\":\"string\"},\"party_size\":{\"type\":[\"integer\",\"null\"]},\"notes\":{\"type\":\"string\"}},\"required\":[\"kategori\",\"status\",\"reply_message\"]}"
+      },
+      "id": "f87ac6cb-3612-4bee-a12d-90470f847788",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "available",
+                    "id": "27322cc7-892c-479f-8e5d-22c6e0ca5369"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Available"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.status }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "unavailable",
+                    "id": "dc4da900-7511-431d-a5cc-a9d82aa29555"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unavailable"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Need info / Out of context"
+        }
+      },
+      "id": "cb470bc7-ade8-4f4b-892b-ed5e20690d1b",
+      "name": "Slot Available?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        656,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "message": "={{ $json.output.reply_message }}\n\nApakah kamu ingin melanjutkan pemesanan?\n\nPilih:\n- Ya, lanjut booking\n- Tidak, batal",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Ya, lanjut booking.",
+            "disapproveLabel": "❌ Tidak, batal."
+          }
+        },
+        "options": {}
+      },
+      "id": "3e46f9d0-ab67-441e-8dee-91cf60d1e5db",
+      "name": "Ask Customer to Proceed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": "YA",
+              "id": "543abeb8-14fb-4a2b-80c9-e51911f663f9"
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "b5535006-7ff3-4806-8d3c-5c755d2e9876",
+      "name": "Customer Agrees?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "message": "=Untuk mengamankan slot, mohon bayar booking fee sebesar {{ $('Config').item.json.booking_fee }}.\n\nPembayaran ke:\n{{ $('Config').item.json.payment_info }}\n\nSetelah transfer, tekan tombol \"Sudah bayar\" di bawah ini.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Sudah bayar",
+            "disapproveLabel": "Belum bayar"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 24
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "d4d8b58e-0699-4d47-ae6e-e6453e031b48",
+      "name": "Send Booking Fee Info",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5355e9cb-018b-4f7e-8fd3-649e6d5eb231",
+      "name": "Customer Paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Config').item.json.owner_chat_id }}",
+        "message": "=Konfirmasi pembayaran booking fee:\n\nNama: {{ $('AI Reservation Agent').item.json.output.customer_name }}\nWaktu: {{ $('AI Reservation Agent').item.json.output.reservation_start }}\n{{ $('AI Reservation Agent').item.json.output.party_size ? 'Jumlah orang: ' + $('AI Reservation Agent').item.json.output.party_size : '' }}\nFee: {{ $('Config').item.json.booking_fee }}\n\nApakah pembayaran sudah masuk?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Setujui",
+            "disapproveLabel": "Tolak"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 12
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "d7e1a3c0-8b09-4b39-ab79-6e9d60e55e25",
+      "name": "Ask Owner to Confirm Payment",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        1776,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5ce04b48-e6c5-4f91-b333-f68fbead29d4",
+      "name": "Owner Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2000,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_CALENDAR_ID"
+        },
+        "limit": 20,
+        "timeMin": "={{ $('AI Reservation Agent').item.json.output.reservation_start }}",
+        "timeMax": "={{ $('AI Reservation Agent').item.json.output.reservation_end }}",
+        "options": {}
+      },
+      "id": "8a1f3c52-1d0e-4b7a-9c61-0e5d2f7b9a10",
+      "name": "Recheck Slot",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        2224,
+        -112
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "events",
+        "options": {}
+      },
+      "id": "2c6e9b14-7f3a-4d85-8b20-5a9e1c4d7f32",
+      "name": "Collect Slot Events",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.events || []).filter(e => e.id && (e.description || '').includes('GA-' + $('Telegram Trigger').item.json.message.chat.id + '-' + DateTime.fromISO($('AI Reservation Agent').item.json.output.reservation_start).setZone('Asia/Jakarta').toFormat('yyyyLLddHHmm'))).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5d8a2f71-3b9c-4e06-a147-9c0b6e3d8a54",
+      "name": "Already Booked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2672,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "customer_name",
+              "value": "={{ $('AI Reservation Agent').item.json.output.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "telegram_chat_id",
+              "value": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "reservation_start",
+              "value": "={{ $('AI Reservation Agent').item.json.output.reservation_start }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "reservation_end",
+              "value": "={{ $('AI Reservation Agent').item.json.output.reservation_end }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "party_size",
+              "value": "={{ $('AI Reservation Agent').item.json.output.party_size ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "notes",
+              "value": "={{ $('AI Reservation Agent').item.json.output.notes }}",
+              "type": "string"
+            },
+            {
+              "id": "b7",
+              "name": "booking_fee",
+              "value": "={{ $('Config').item.json.booking_fee }}",
+              "type": "string"
+            },
+            {
+              "id": "b8",
+              "name": "payment_status",
+              "value": "Paid - confirmed by owner",
+              "type": "string"
+            },
+            {
+              "id": "b9",
+              "name": "calendar_event_link",
+              "value": "={{ $json.htmlLink ?? ($json.events ?? []).find(e => (e.description || '').includes('GA-' + $('Telegram Trigger').item.json.message.chat.id + '-' + DateTime.fromISO($('AI Reservation Agent').item.json.output.reservation_start).setZone('Asia/Jakarta').toFormat('yyyyLLddHHmm')))?.htmlLink ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b10",
+              "name": "created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "b11",
+              "name": "booking_id",
+              "value": "={{ 'GA-' + $('Telegram Trigger').item.json.message.chat.id + '-' + DateTime.fromISO($('AI Reservation Agent').item.json.output.reservation_start).setZone('Asia/Jakarta').toFormat('yyyyLLddHHmm') }}",
+              "type": "string"
+            },
+            {
+              "id": "b12",
+              "name": "tempat",
+              "value": "={{ $('AI Reservation Agent').item.json.output.tempat }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a826b07-e39f-49d0-a3f2-1eddb945102d",
+      "name": "Prepare Booking Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2448,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_SHEET_NAME"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Booking_ID"
+          ],
+          "value": {
+            "Booking_ID": "={{ $json.booking_id }}",
+            "Created_At": "={{ $json.created_at ? DateTime.fromISO($json.created_at).setZone('Asia/Jakarta').toISO() : '' }}",
+            "Customer_Name": "={{ $json.customer_name ?? '' }}",
+            "Telegram_Chat_ID": "={{ $json.telegram_chat_id ?? '' }}",
+            "Tempat": "={{ $json.tempat ?? '' }}",
+            "Reservation_Start": "={{ $json.reservation_start ? DateTime.fromISO($json.reservation_start).setZone('Asia/Jakarta').toISO() : '' }}",
+            "Reservation_End": "={{ $json.reservation_end ? DateTime.fromISO($json.reservation_end).setZone('Asia/Jakarta').toISO() : '' }}",
+            "Party_Size": "={{ $json.party_size ?? '' }}",
+            "Notes": "={{ $json.notes ?? '' }}",
+            "Booking_Fee": "={{ $json.booking_fee ?? '' }}",
+            "Payment_Status": "={{ $json.payment_status ?? '' }}",
+            "Calendar_Event_Link": "={{ $json.calendar_event_link ?? '' }}",
+            "Booking_Status": "Confirmed",
+            "Updated_At": "={{ $now.setZone('Asia/Jakarta').toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "Booking_ID",
+              "displayName": "Booking_ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Telegram_Chat_ID",
+              "displayName": "Telegram_Chat_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Contact_Number",
+              "displayName": "Contact_Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Reservation_Date",
+              "displayName": "Reservation_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Start_Time",
+              "displayName": "Start_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "End_Time",
+              "displayName": "End_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Reservation_Duration",
+              "displayName": "Reservation_Duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Event_Type",
+              "displayName": "Event_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Additional_Requests",
+              "displayName": "Additional_Requests",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Booking_Fee",
+              "displayName": "Booking_Fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Payment_Proof",
+              "displayName": "Payment_Proof",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Payment_Status",
+              "displayName": "Payment_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Booking_Status",
+              "displayName": "Booking_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Hold_Created_At",
+              "displayName": "Hold_Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Hold_Expires_At",
+              "displayName": "Hold_Expires_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Created_At",
+              "displayName": "Created_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Updated_At",
+              "displayName": "Updated_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Tempat",
+              "displayName": "Tempat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Reservation_Start",
+              "displayName": "Reservation_Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Reservation_End",
+              "displayName": "Reservation_End",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Party_Size",
+              "displayName": "Party_Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Calendar_Event_Link",
+              "displayName": "Calendar_Event_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4db75ba7-3483-4484-905c-c3a8882fc2c4",
+      "name": "Save Booking to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2656,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Prepare Booking Data').item.json.telegram_chat_id }}",
+        "text": "=Reservasi kamu sudah terkonfirmasi!\n\nNama: {{ $('Prepare Booking Data').item.json.customer_name }}\nWaktu: {{ DateTime.fromISO($('Prepare Booking Data').item.json.reservation_start).setZone('Asia/Jakarta').toFormat('cccc, dd LLLL yyyy HH:mm') }}\n{{ $('Prepare Booking Data').item.json.party_size ? 'Jumlah orang: ' + $('Prepare Booking Data').item.json.party_size : '' }}\n\nSampai jumpa di Grey Area!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "baf0dae4-2097-4dd5-a9d4-69e9dda384cb",
+      "name": "Send Reservation Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        2880,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.events || []).filter(e => e.id).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e4b70c93-6a2d-4f18-b3e5-1d7c9a2f6b08",
+      "name": "Slot Still Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2896,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_CALENDAR_ID"
+        },
+        "start": "={{ $('AI Reservation Agent').item.json.output.reservation_start }}",
+        "end": "={{ $('AI Reservation Agent').item.json.output.reservation_end }}",
+        "additionalFields": {
+          "description": "={{ 'Booking ID: ' + 'GA-' + $('Telegram Trigger').item.json.message.chat.id + '-' + DateTime.fromISO($('AI Reservation Agent').item.json.output.reservation_start).setZone('Asia/Jakarta').toFormat('yyyyLLddHHmm') + '\\nCustomer: ' + $('AI Reservation Agent').item.json.output.customer_name + '\\nCatatan: ' + $('AI Reservation Agent').item.json.output.notes }}",
+          "summary": "={{ 'Reservasi ' + $('AI Reservation Agent').item.json.output.customer_name + ($('AI Reservation Agent').item.json.output.party_size ? ' (' + $('AI Reservation Agent').item.json.output.party_size + ' org)' : '') }}"
+        }
+      },
+      "id": "48b2b947-8098-454f-9d0d-81c54999941b",
+      "name": "Create Reservation Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        2224,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Mohon maaf kak, jadwal yang kamu pilih baru saja terisi oleh reservasi lain sehingga belum bisa dikonfirmasi. Pengelola Grey Area akan menghubungi kamu terkait booking fee yang sudah dibayarkan.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7b3d1e86-9f40-4a52-8c7d-2e6a0b5f9c13",
+      "name": "Notify Slot Taken",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        3120,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Config').item.json.owner_chat_id }}",
+        "text": "=Perhatian: slot sudah terisi saat konfirmasi pembayaran. Reservasi TIDAK dibuat.\n\nNama: {{ $('AI Reservation Agent').item.json.output.customer_name }}\nWaktu: {{ $('AI Reservation Agent').item.json.output.reservation_start }}\nBooking ID: {{ 'GA-' + $('Telegram Trigger').item.json.message.chat.id + '-' + DateTime.fromISO($('AI Reservation Agent').item.json.output.reservation_start).setZone('Asia/Jakarta').toFormat('yyyyLLddHHmm') }}\n\nMohon hubungi customer terkait booking fee.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9e5c4a27-0b81-4d63-a9f2-6c1d8e3b7a45",
+      "name": "Notify Owner Slot Taken",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        3344,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Mohon maaf kak, pembayaran booking fee belum bisa kami verifikasi sehingga reservasi belum dapat dikonfirmasi. Silakan hubungi kami untuk bantuan lebih lanjut.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3ff2aa95-2bc1-4b59-adfe-e0605219f9c1",
+      "name": "Notify Payment Rejected",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        2224,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Pembayaran booking fee belum kami terima, jadi reservasi belum bisa diproses. Silakan chat lagi kalau ingin booking ulang ya kak.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cb93db90-93ed-4634-a4d8-caa6d2d3908f",
+      "name": "Notify Not Paid",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        1776,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Baik kak, booking dibatalkan. Kalau mau reservasi lagi tinggal chat kami ya. Terima kasih!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b07111ea-498c-4981-ae0c-9d22ab9b5d1f",
+      "name": "Send Cancellation Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output.reply_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ae4b160d-0df5-4254-b337-85d79bc35905",
+      "name": "Notify Slot Unavailable",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output.reply_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "78194949-d08c-4bc9-99e6-5e5e73eb2209",
+      "name": "Reply Info / Out of Context",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "AI Reservation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Reservation Agent": {
+      "main": [
+        [
+          {
+            "node": "Slot Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Reservation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Reservation Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Reservation Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Reservation Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Available?": {
+      "main": [
+        [
+          {
+            "node": "Ask Customer to Proceed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Slot Unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Info / Out of Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Customer to Proceed": {
+      "main": [
+        [
+          {
+            "node": "Customer Agrees?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Agrees?": {
+      "main": [
+        [
+          {
+            "node": "Send Booking Fee Info",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Cancellation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Booking Fee Info": {
+      "main": [
+        [
+          {
+            "node": "Customer Paid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Paid?": {
+      "main": [
+        [
+          {
+            "node": "Ask Owner to Confirm Payment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Not Paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Owner to Confirm Payment": {
+      "main": [
+        [
+          {
+            "node": "Owner Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Approved?": {
+      "main": [
+        [
+          {
+            "node": "Recheck Slot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Payment Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck Slot": {
+      "main": [
+        [
+          {
+            "node": "Collect Slot Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Slot Events": {
+      "main": [
+        [
+          {
+            "node": "Already Booked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Booked?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Booking Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slot Still Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Booking Data": {
+      "main": [
+        [
+          {
+            "node": "Save Booking to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Booking to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Reservation Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Still Free?": {
+      "main": [
+        [
+          {
+            "node": "Create Reservation Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Slot Taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Reservation Event": {
+      "main": [
+        [
+          {
+            "node": "Prepare Booking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Slot Taken": {
+      "main": [
+        [
+          {
+            "node": "Notify Owner Slot Taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": [
+    {
+      "id": "bac1125d-20e2-4088-90a1-52a1784c8f58",
+      "name": "Understand request",
+      "nodeIds": [
+        "bc494fa2-bcaa-4828-bb4f-5c61a8639f42",
+        "ea12c7d9-571a-43ff-bfd6-eea662b565a5",
+        "e3b44076-07ea-48b0-a35b-1dd0a9cf2828",
+        "4deea759-cdf9-47af-a055-1d7e342d1a78",
+        "f678b251-0876-42f2-b069-dd9c65835211",
+        "f87ac6cb-3612-4bee-a12d-90470f847788"
+      ],
+      "description": "Reads the customer message, loads settings and checks the calendar to decide if the slot is free"
+    },
+    {
+      "id": "cb4ff43b-7171-4e80-99da-36b9b6afc01d",
+      "name": "Process reservation request",
+      "nodeIds": [
+        "cb470bc7-ade8-4f4b-892b-ed5e20690d1b",
+        "ae4b160d-0df5-4254-b337-85d79bc35905",
+        "78194949-d08c-4bc9-99e6-5e5e73eb2209",
+        "3e46f9d0-ab67-441e-8dee-91cf60d1e5db",
+        "b5535006-7ff3-4806-8d3c-5c755d2e9876",
+        "b07111ea-498c-4981-ae0c-9d22ab9b5d1f",
+        "d4d8b58e-0699-4d47-ae6e-e6453e031b48",
+        "5355e9cb-018b-4f7e-8fd3-649e6d5eb231",
+        "cb93db90-93ed-4634-a4d8-caa6d2d3908f",
+        "d7e1a3c0-8b09-4b39-ab79-6e9d60e55e25",
+        "5ce04b48-e6c5-4f91-b333-f68fbead29d4",
+        "3ff2aa95-2bc1-4b59-adfe-e0605219f9c1",
+        "8a1f3c52-1d0e-4b7a-9c61-0e5d2f7b9a10",
+        "2c6e9b14-7f3a-4d85-8b20-5a9e1c4d7f32",
+        "5d8a2f71-3b9c-4e06-a147-9c0b6e3d8a54",
+        "e4b70c93-6a2d-4f18-b3e5-1d7c9a2f6b08",
+        "7b3d1e86-9f40-4a52-8c7d-2e6a0b5f9c13",
+        "9e5c4a27-0b81-4d63-a9f2-6c1d8e3b7a45",
+        "48b2b947-8098-454f-9d0d-81c54999941b",
+        "4a826b07-e39f-49d0-a3f2-1eddb945102d",
+        "4db75ba7-3483-4484-905c-c3a8882fc2c4",
+        "baf0dae4-2097-4dd5-a9d4-69e9dda384cb"
+      ],
+      "description": "Replies if slot is taken or off-topic; else gets customer consent, payment, owner approval, then books and confirms"
+    }
+  ]
+}
